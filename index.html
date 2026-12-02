@@ -83,6 +83,44 @@
   .s-title .bars i:nth-child(3) { background: #ffa94d; }
 
   /* ---------- Slide 2: Pilares ---------- */
+  .s-pillars .pillars { position: relative; }
+  .aside { transition: opacity .5s ease; }
+  .aside.hide { opacity: 0; }
+
+  /* Vista inicial: templo com 3 colunas (só os nomes) */
+  .temple {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: opacity .5s ease, transform .6s cubic-bezier(.22, .8, .3, 1);
+  }
+  .temple.hide { opacity: 0; transform: scale(.96) translateY(-20px); }
+  .temple .roof {
+    width: 1240px; height: 170px; background: var(--navy);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    display: flex; align-items: flex-end; justify-content: center;
+    color: #fff; font-size: 46px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+    padding-bottom: 20px;
+  }
+  .temple .beam { width: 1240px; height: 28px; background: #2a3c63; border-radius: 4px; margin-top: 6px; }
+  .temple .cols { display: flex; gap: 130px; margin: 0; }
+  .temple .col { --pc: var(--p1); width: 330px; display: flex; flex-direction: column; align-items: center; }
+  .temple .col[data-p="2"] { --pc: var(--p2); }
+  .temple .col[data-p="3"] { --pc: var(--p3); }
+  .temple .cap, .temple .base { width: 100%; height: 26px; background: var(--pc); border-radius: 4px; filter: brightness(.82); }
+  .temple .shaft {
+    width: 286px; height: 290px; color: #fff;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.14) 0 6px, transparent 6px 48px),
+      var(--pc);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    text-align: center; padding: 0 14px;
+  }
+  .temple .shaft .num {
+    width: 76px; height: 76px; border-radius: 50%; background: #fff; color: var(--pc);
+    display: grid; place-items: center; font-size: 46px; font-weight: 800;
+  }
+  .temple .shaft .nm { font-size: 38px; font-weight: 800; line-height: 1.1; }
+  .temple .slab { width: 1240px; height: 30px; background: var(--navy); border-radius: 4px; }
   .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; flex: 1; min-height: 0; }
   .card {
     --pc: var(--p1); --pcs: var(--p1s);
@@ -309,9 +347,19 @@
   </section>
 
   <!-- 2 · Os 3 pilares -->
-  <section class="slide s-pillars" data-steps="3">
+  <section class="slide s-pillars" data-steps="4">
     <h2 class="slide-title">Os 3 pilares da recursividade</h2>
     <div class="pillars">
+      <div class="temple" id="temple" aria-hidden="true">
+        <div class="roof">Recursividade</div>
+        <div class="beam"></div>
+        <div class="cols">
+          <div class="col" data-p="1"><div class="cap"></div><div class="shaft"><span class="num">1</span><span class="nm">Caso base</span></div><div class="base"></div></div>
+          <div class="col" data-p="2"><div class="cap"></div><div class="shaft"><span class="num">2</span><span class="nm">Passo recursivo</span></div><div class="base"></div></div>
+          <div class="col" data-p="3"><div class="cap"></div><div class="shaft"><span class="num">3</span><span class="nm">Convergência</span></div><div class="base"></div></div>
+        </div>
+        <div class="slab"></div>
+      </div>
       <article class="card" data-p="1">
         <h3><span class="num">1</span>Caso base</h3>
         <p class="def">A condição que faz parar a recursão. Evita chamadas infinitas.</p>
@@ -328,7 +376,7 @@
         <p class="ms"><b>NO MERGE SORT</b>Cada chamada usa metade do intervalo: o tamanho diminui sempre até chegar a 1</p>
       </article>
     </div>
-    <p class="aside">Como no fatorial: <code>n * fatorial(n - 1)</code>, o <code>n - 1</code> aproxima-se do caso base.</p>
+    <p class="aside hide" id="aside">Como no fatorial: <code>n * fatorial(n - 1)</code>, o <code>n - 1</code> aproxima-se do caso base.</p>
   </section>
 
   <!-- 3 · Código -->
@@ -582,7 +630,9 @@
 
   /* ================= Slide 2: cartões a entrar ================= */
   function renderPillars(k) {
-    document.querySelectorAll('.s-pillars .card').forEach((c, i) => c.classList.toggle('hide', i > k));
+    document.getElementById('temple').classList.toggle('hide', k > 0);
+    document.getElementById('aside').classList.toggle('hide', k === 0);
+    document.querySelectorAll('.s-pillars .card').forEach((c, i) => c.classList.toggle('hide', i > k - 1));
   }
 
   /* ================= Navegação estilo PowerPoint ================= */
