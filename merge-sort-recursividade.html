@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merge Sort: recursividade na prática</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface2: #f3f5fa;
+    --text: #12161d;
+    --muted: #4d576b;
+    --border: #cfd6e2;
+    --edge: #98a3b6;
+    /* 3 cores de destaque: uma por pilar */
+    --p1: #c8213f;   /* Pilar 1 – Caso base */
+    --p2: #1561b5;   /* Pilar 2 – Passo recursivo */
+    --p3: #c05a00;   /* Pilar 3 – Convergência */
+    --p1s: rgba(200, 33, 63, .14);
+    --p2s: rgba(21, 97, 181, .14);
+    --p3s: rgba(192, 90, 0, .16);
+    --p1f: rgba(200, 33, 63, .06);
+    --p2f: rgba(21, 97, 181, .06);
+    --p3f: rgba(192, 90, 0, .07);
+    --navy: #0e1b33;
+    --sans: "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #070a10; }
+  body { font-family: var(--sans); color: var(--text); }
+
+  /* ---------- Palco fixo 1920x1080, escalado para o ecrã ---------- */
+  #canvas {
+    position: absolute; left: 50%; top: 50%;
+    width: 1920px; height: 1080px;
+    transform-origin: center center;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  /* ---------- Slides e transições ---------- */
+  .slide {
+    position: absolute; inset: 0;
+    padding: 64px 96px 84px;
+    display: flex; flex-direction: column;
+    opacity: 0; visibility: hidden;
+    transform: translateX(120px);
+    transition: opacity .6s ease, transform .7s cubic-bezier(.22, .8, .3, 1), visibility 0s .7s;
+  }
+  .slide.before { transform: translateX(-120px); }
+  .slide.active {
+    opacity: 1; visibility: visible; transform: none;
+    transition: opacity .6s ease, transform .7s cubic-bezier(.22, .8, .3, 1), visibility 0s 0s;
+  }
+
+  h1, h2, h3, p { margin: 0; }
+  .slide-title {
+    font-size: 78px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05;
+    margin-bottom: 34px;
+  }
+  code, .mono { font-family: var(--mono); }
+
+  /* ---------- Slide 1: Título ---------- */
+  .s-title {
+    background: linear-gradient(135deg, #0e1b33 0%, #17294b 100%);
+    color: #fff;
+    justify-content: center;
+    padding-left: 140px;
+  }
+  .s-title .kicker {
+    font-size: 40px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    color: #9db4dd; margin-bottom: 26px;
+  }
+  .s-title h1 { font-size: 140px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.02; }
+  .s-title .sub { font-size: 54px; color: #c9d6ee; margin-top: 36px; }
+  .s-title .bars { display: flex; gap: 18px; margin-top: 70px; }
+  .s-title .bars i { display: block; width: 190px; height: 16px; border-radius: 8px; }
+  .s-title .bars i:nth-child(1) { background: #ff5c7d; }
+  .s-title .bars i:nth-child(2) { background: #5aa9f0; }
+  .s-title .bars i:nth-child(3) { background: #ffa94d; }
+
+  /* ---------- Slide 2: Pilares ---------- */
+  .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; flex: 1; min-height: 0; }
+  .card {
+    --pc: var(--p1); --pcs: var(--p1s);
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-top: 14px solid var(--pc);
+    border-radius: 18px;
+    padding: 34px 36px;
+    display: flex; flex-direction: column; gap: 22px;
+    box-shadow: 0 10px 30px rgba(20, 30, 50, .08);
+    transition: opacity .55s ease, transform .6s cubic-bezier(.22, .8, .3, 1);
+  }
+  .card[data-p="2"] { --pc: var(--p2); --pcs: var(--p2s); }
+  .card[data-p="3"] { --pc: var(--p3); --pcs: var(--p3s); }
+  .card.hide { opacity: 0; transform: translateY(50px); }
+  .card h3 {
+    font-size: 48px; font-weight: 800; color: var(--pc); line-height: 1.1;
+    display: flex; align-items: center; gap: 20px;
+  }
+  .card h3 .num {
+    flex: none; display: grid; place-items: center;
+    width: 70px; height: 70px; border-radius: 50%;
+    background: var(--pc); color: #fff; font-size: 42px;
+  }
+  .card .def { font-size: 38px; line-height: 1.35; color: var(--muted); }
+  .card .ms {
+    font-size: 40px; line-height: 1.35;
+    background: var(--pcs); border-radius: 12px; padding: 20px 24px;
+  }
+  .card .ms b { color: var(--pc); display: block; margin-bottom: 6px; font-size: 30px; letter-spacing: .02em; }
+  .card code { font-size: .88em; font-weight: 700; }
+  .aside {
+    margin-top: 28px; font-size: 36px; color: var(--muted); text-align: center;
+  }
+  .aside code { color: var(--text); font-weight: 700; }
+
+  /* ---------- Slide 3: Código ---------- */
+  .code-panel {
+    flex: 1; min-height: 0;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 0;
+    display: flex; flex-direction: column; justify-content: center; overflow: hidden;
+    font-family: var(--mono);
+    font-size: 35px; line-height: 1.42;
+  }
+  .ln {
+    display: flex; align-items: center; justify-content: space-between; gap: 30px;
+    min-height: 1.42em; padding: 0 36px 0 40px;
+    transition: background .35s, box-shadow .35s;
+  }
+  .src { white-space: pre; }
+  .kw { font-weight: 700; color: #7a2fb5; }
+  .ty { font-weight: 600; color: #0a7a6b; }
+  .cm { color: var(--muted); font-style: italic; }
+  .ln.p1.show { box-shadow: inset 10px 0 var(--p1); background: var(--p1f); }
+  .ln.p2.show { box-shadow: inset 10px 0 var(--p2); background: var(--p2f); }
+  .ln.p3.show { box-shadow: inset 10px 0 var(--p3); background: var(--p3f); }
+  .ln.p1.on { background: var(--p1s); }
+  .ln.p2.on { background: var(--p2s); }
+  .ln.p3.on { background: var(--p3s); }
+  .ln.on .src { font-weight: 700; }
+  .arg { border-radius: 4px; transition: background .35s, text-decoration-color .35s; text-decoration: underline 3px transparent; text-underline-offset: 8px; }
+  .arg.show { text-decoration-color: var(--p3); }
+  .arg.on { background: var(--p3s); }
+  .tag {
+    font-family: var(--sans); font-size: 29px; font-weight: 800;
+    padding: .1em .7em; border-radius: 999px; border: 3px solid currentColor;
+    white-space: nowrap;
+    opacity: 0; transform: translateX(20px);
+    transition: opacity .4s, transform .4s, background .3s, color .3s;
+  }
+  .ln.show .tag { opacity: 1; transform: none; }
+  .tag.p1 { color: var(--p1); }
+  .tag.p2 { color: var(--p2); }
+  .tag.p3 { color: var(--p3); }
+  .ln.on .tag.p1 { background: var(--p1); color: #fff; }
+  .ln.on .tag.p2 { background: var(--p2); color: #fff; }
+  .ln.on .tag.p3 { background: var(--p3); color: #fff; }
+
+  /* ---------- Slide 4: Animação ---------- */
+  .s-anim { padding-top: 58px; padding-bottom: 76px; gap: 12px; }
+  .anim-top { display: flex; align-items: center; justify-content: space-between; gap: 30px; }
+  .anim-top h2 { font-size: 56px; font-weight: 800; letter-spacing: -0.01em; }
+  .anim-top h2 span { font-family: var(--mono); font-size: .86em; }
+  .meter { display: flex; align-items: center; gap: 12px; font-size: 32px; color: var(--muted); }
+  .meter .chip {
+    font-family: var(--mono); font-weight: 800; min-width: 2.1em; text-align: center;
+    padding: .06em .3em; border-radius: 10px; border: 3px solid var(--border); color: var(--muted);
+    transition: all .3s;
+  }
+  .meter .chip.on { border-color: var(--p3); color: var(--p3); }
+  .meter .chip.cur { background: var(--p3); color: #fff; border-color: var(--p3); }
+  .meter .arrow { opacity: .55; }
+  .caption { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; min-height: 64px; font-size: 38px; }
+  .phase { font-weight: 800; }
+  .ptag {
+    font-weight: 800; color: #fff; padding: .14em .6em; border-radius: 10px;
+    animation: pop .4s ease-out; font-size: 34px;
+  }
+  .ptag.p1 { background: var(--p1); }
+  .ptag.p2 { background: var(--p2); }
+  .ptag.p3 { background: var(--p3); }
+  .counter { margin-left: auto; color: var(--muted); font-size: 30px; font-variant-numeric: tabular-nums; }
+  .detail { font-family: var(--mono); font-size: 38px; font-weight: 700; min-height: 1.4em; }
+  .detail .sep { font-family: var(--sans); color: var(--muted); font-weight: 400; margin: 0 .8em; }
+
+  .stage {
+    position: relative; flex: 1; min-height: 0;
+    background: var(--surface2); border: 2px solid var(--border);
+    border-radius: 18px; overflow: hidden;
+  }
+  .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .edge { stroke: var(--edge); stroke-width: 3; fill: none; transition: stroke .3s; }
+  .edge.hi3 { stroke: var(--p3); stroke-width: 6; }
+  .edge.hi2 { stroke: var(--p2); stroke-width: 6; }
+  .frame {
+    position: absolute; border: 3px dashed var(--edge); border-radius: 14px;
+    animation: fade .45s ease-out both;
+  }
+  .frame.k-conv { border: 4px solid var(--p3); background: var(--p3f); }
+  .frame.k-base { border: 5px solid var(--p1); background: var(--p1s); }
+  .frame.k-ghost { border: 3px dashed var(--edge); background: rgba(120,130,150,.07); display: grid; place-items: center; font-family: var(--mono); font-weight: 700; color: var(--muted); }
+  .frame.k-ghost .lab { color: var(--muted); }
+  .frame.k-merged, .frame.k-final { border: 4px solid var(--p2); background: var(--p2f); }
+  .frame .lab {
+    position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -6px);
+    font-weight: 800; white-space: nowrap;
+  }
+  .frame.k-conv .lab { color: var(--p3); }
+  .frame.k-base .lab { color: var(--p1); }
+  .frame.k-merged .lab, .frame.k-final .lab { color: var(--p2); }
+  .box {
+    position: absolute; left: 0; top: 0; display: grid; place-items: center;
+    background: #fff; border: 3px solid var(--border); border-radius: 12px;
+    font-weight: 800; font-variant-numeric: tabular-nums;
+    box-shadow: 0 4px 0 var(--border); will-change: transform;
+  }
+  .ready .box { transition: transform .8s cubic-bezier(.22, .9, .3, 1), background .35s, border-color .35s, color .35s; }
+  .box.k-base { border-color: var(--p1); background: var(--p1s); color: var(--p1); }
+  .box.k-merged { border-color: var(--p2); background: var(--p2s); }
+  .box.k-final { border-color: var(--p2); background: var(--p2); color: #fff; }
+
+  /* ---------- Slide 5: Resumo ---------- */
+  .sum-list { display: flex; flex-direction: column; gap: 26px; flex: 1; justify-content: center; }
+  .sum-row {
+    --pc: var(--p1); --pcs: var(--p1s);
+    display: flex; align-items: center; gap: 32px;
+    border-left: 16px solid var(--pc); background: var(--pcs);
+    border-radius: 16px; padding: 28px 36px;
+  }
+  .sum-row[data-p="2"] { --pc: var(--p2); --pcs: var(--p2s); }
+  .sum-row[data-p="3"] { --pc: var(--p3); --pcs: var(--p3s); }
+  .sum-row .name { flex: none; width: 600px; font-size: 52px; font-weight: 800; color: var(--pc); }
+  .sum-row .what { font-size: 42px; line-height: 1.3; }
+  .sum-row code { font-weight: 700; font-size: .92em; }
+  .closing {
+    margin-top: 30px; text-align: center; font-size: 46px; font-weight: 800; line-height: 1.25;
+  }
+
+  /* ---------- Rodapé da apresentação ---------- */
+  #progress { position: absolute; left: 0; bottom: 0; height: 10px; background: var(--p2); transition: width .5s ease; z-index: 5; }
+  #pageno {
+    position: absolute; right: 40px; bottom: 22px; z-index: 5;
+    font-size: 28px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .s-title ~ #pageno { color: #9db4dd; }
+  #canvas.on-title #pageno { color: #9db4dd; }
+
+  /* ---------- Timer (canto superior direito, na margem do topo) ---------- */
+  #timer {
+    position: absolute; top: 8px; right: 28px; z-index: 6;
+    height: 44px; display: flex; align-items: center; gap: 12px;
+    padding: 0 8px 0 18px; border-radius: 999px;
+    background: #eef1f7; border: 2px solid var(--border); color: var(--text);
+    font-family: var(--sans);
+  }
+  #timer .time {
+    font-family: var(--mono); font-weight: 800; font-size: 30px; letter-spacing: .02em;
+    min-width: 3.6em; text-align: center; font-variant-numeric: tabular-nums;
+  }
+  #timer button {
+    font: 700 20px var(--sans); height: 32px; padding: 0 16px; border-radius: 999px;
+    border: 0; cursor: pointer; background: var(--text); color: #fff;
+  }
+  #timer button.ghost { background: transparent; color: var(--muted); border: 2px solid var(--border); padding: 0 12px; }
+  #timer button:hover { filter: brightness(1.25); }
+  #timer.run { border-color: var(--p2); }
+  #timer.warn { border-color: var(--p3); } #timer.warn .time { color: var(--p3); }
+  #timer.over { border-color: var(--p1); background: var(--p1s); }
+  #timer.over .time { color: var(--p1); animation: blink 1s steps(2, start) infinite; }
+  #canvas.on-title #timer { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.25); color: #fff; }
+  #canvas.on-title #timer button { background: #fff; color: var(--navy); }
+  #canvas.on-title #timer button.ghost { background: transparent; color: #c9d6ee; border-color: rgba(255,255,255,.3); }
+  @keyframes blink { 50% { opacity: .35; } }
+
+  /* Botões de navegação (fora do palco) */
+  .nav { position: fixed; right: 14px; bottom: 14px; display: flex; gap: 8px; z-index: 10; opacity: .0; transition: opacity .3s; }
+  body:hover .nav { opacity: .85; }
+  .nav button {
+    font: 700 18px var(--sans); width: 44px; height: 44px; border-radius: 10px;
+    border: 0; background: rgba(20, 28, 44, .85); color: #fff; cursor: pointer;
+  }
+  .nav button:hover { background: #000; }
+
+  @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .slide, .card, .ready .box, .frame, .ptag, .tag { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas">
+
+  <!-- 1 · Título -->
+  <section class="slide s-title" data-steps="1">
+    <p class="kicker">Aula de Recursividade · C++98</p>
+    <h1>Merge Sort:<br>recursividade na prática</h1>
+    <p class="sub">Como uma função que se chama a si própria ordena um vector</p>
+    <div class="bars"><i></i><i></i><i></i></div>
+  </section>
+
+  <!-- 2 · Os 3 pilares -->
+  <section class="slide s-pillars" data-steps="3">
+    <h2 class="slide-title">Os 3 pilares da recursividade</h2>
+    <div class="pillars">
+      <article class="card" data-p="1">
+        <h3><span class="num">1</span>Caso base</h3>
+        <p class="def">A condição que faz parar a recursão. Evita chamadas infinitas.</p>
+        <p class="ms"><b>NO MERGE SORT</b>Um intervalo com 1 elemento já está ordenado: <code>inicio &gt;= fim</code></p>
+      </article>
+      <article class="card" data-p="2">
+        <h3><span class="num">2</span>Passo recursivo</h3>
+        <p class="def">A função chama-se a si própria com um problema menor e combina os resultados.</p>
+        <p class="ms"><b>NO MERGE SORT</b>Chama <code>dividir</code> para cada metade e, na volta, junta com <code>intercalar</code></p>
+      </article>
+      <article class="card" data-p="3">
+        <h3><span class="num">3</span>Convergência</h3>
+        <p class="def">A cada chamada, os argumentos aproximam-se do caso base.</p>
+        <p class="ms"><b>NO MERGE SORT</b>Cada chamada usa metade do intervalo: o tamanho diminui sempre até chegar a 1</p>
+      </article>
+    </div>
+    <p class="aside">Como no fatorial: <code>n * fatorial(n - 1)</code>, o <code>n - 1</code> aproxima-se do caso base.</p>
+  </section>
+
+  <!-- 3 · Código -->
+  <section class="slide s-code" data-steps="5">
+    <h2 class="slide-title">A função recursiva</h2>
+    <div class="code-panel" id="code">
+<div class="ln" data-l="1"><span class="src"><span class="cm">// Divide recursivamente o vector e intercala as partes ordenadas.</span></span></div>
+<div class="ln" data-l="2"><span class="src"><span class="kw">void</span> MergeSort::dividir(<span class="ty">std::size_t</span> inicio, <span class="ty">std::size_t</span> fim)</span></div>
+<div class="ln" data-l="3"><span class="src">{</span></div>
+<div class="ln" data-l="4"><span class="src">    <span class="ty">std::size_t</span> meio;</span></div>
+<div class="ln" data-l="5"><span class="src"></span></div>
+<div class="ln p1" data-l="6" data-k="1"><span class="src">    <span class="kw">if</span> (inicio &gt;= fim)</span><span class="tag p1">Pilar 1 · Caso base</span></div>
+<div class="ln p1" data-l="7" data-k="1"><span class="src">        <span class="kw">return</span>;</span></div>
+<div class="ln" data-l="8"><span class="src"></span></div>
+<div class="ln p3" data-l="9" data-k="2"><span class="src">    meio = inicio + (fim - inicio) / 2;</span><span class="tag p3">Pilar 3 · Convergência</span></div>
+<div class="ln" data-l="10"><span class="src"></span></div>
+<div class="ln p2" data-l="11" data-k="3"><span class="src">    dividir(<span class="arg" data-k="2">inicio, meio</span>);</span><span class="tag p2">Pilar 2 · Chamada recursiva</span></div>
+<div class="ln p2" data-l="12" data-k="3"><span class="src">    dividir(<span class="arg" data-k="2">meio + 1, fim</span>);</span></div>
+<div class="ln" data-l="13"><span class="src"></span></div>
+<div class="ln p2" data-l="14" data-k="4"><span class="src">    intercalar(inicio, meio, fim);</span><span class="tag p2">Pilar 2 · Combinar</span></div>
+<div class="ln" data-l="15"><span class="src">}</span></div>
+    </div>
+  </section>
+
+  <!-- 4 · Animação -->
+  <section class="slide s-anim" data-steps="8">
+    <div class="anim-top">
+      <h2>Ordenando <span>[8 3 5 1 9 2]</span></h2>
+      <div class="meter" id="meter">
+        <span>Tamanho:</span>
+        <span class="chip">6</span><span class="arrow">→</span>
+        <span class="chip">3</span><span class="arrow">→</span>
+        <span class="chip">2</span><span class="arrow">→</span>
+        <span class="chip">1</span>
+      </div>
+    </div>
+    <div class="caption">
+      <span class="phase" id="phase"></span>
+      <span id="tags" style="display:flex;gap:12px;flex-wrap:wrap"></span>
+      <span class="counter" id="counter"></span>
+    </div>
+    <div class="detail" id="detail"></div>
+    <div class="stage" id="stage">
+      <svg id="edges" aria-hidden="true"></svg>
+      <div id="frames"></div>
+      <div id="boxes"></div>
+    </div>
+  </section>
+
+  <!-- 5 · Resumo -->
+  <section class="slide s-sum" data-steps="1">
+    <h2 class="slide-title">Resumo</h2>
+    <div class="sum-list">
+      <div class="sum-row" data-p="1">
+        <span class="name">1 · Caso base</span>
+        <span class="what">Pára quando <code>inicio &gt;= fim</code>: 1 elemento já está ordenado.</span>
+      </div>
+      <div class="sum-row" data-p="2">
+        <span class="name">2 · Passo recursivo</span>
+        <span class="what"><code>dividir</code> chama-se para as duas metades; <code>intercalar</code> combina na volta.</span>
+      </div>
+      <div class="sum-row" data-p="3">
+        <span class="name">3 · Convergência</span>
+        <span class="what">Cada chamada recebe metade do intervalo, por isso chega sempre ao caso base.</span>
+      </div>
+    </div>
+    <p class="closing">Dividir até ao caso base, convergindo a cada chamada;<br>combinar na volta da recursão.</p>
+  </section>
+
+  <div id="timer" title="Timer da apresentação (tecla T para iniciar/pausar)">
+    <span class="time" id="tmTime">05:00</span>
+    <button id="tmToggle">Iniciar</button>
+    <button id="tmReset" class="ghost" title="Reiniciar o timer">↺</button>
+  </div>
+
+  <div id="progress"></div>
+  <div id="pageno"></div>
+</div>
+
+<div class="nav">
+  <button id="bprev" aria-label="Anterior">◀</button>
+  <button id="bnext" aria-label="Seguinte">▶</button>
+</div>
+
+<script>
+(function () {
+  /* ================= Palco escalado ================= */
+  const canvas = document.getElementById('canvas');
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    canvas.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  addEventListener('resize', fit);
+  fit();
+
+  /* ================= Dados da animação ================= */
+  const VALUES = [8, 3, 5, 1, 9, 2];
+  const LEAF = { 8: 0, 3: 1, 5: 2, 1: 3, 9: 4, 2: 5 };
+  const G = (v, l, k, lab) => ({ v, l, k: k || 'idle', lab: lab || '' });
+  const SEP = '<span class="sep">e</span>';
+  const DESC = [[2, 'Pilar 2 – Passo recursivo'], [3, 'Pilar 3 – Convergência: o intervalo encolheu']];
+
+  const STEPS = [
+    { g: [G([8, 3, 5, 1, 9, 2], 0, 'idle', 'n = 6')],
+      phase: 'Início', tags: [], detail: 'Lista de exemplo: [8 3 5 1 9 2]', size: 0 },
+    { g: [G([8, 3, 5], 1, 'conv', 'n = 3'), G([1, 9, 2], 1, 'conv', 'n = 3')],
+      phase: '▼ Descida: dividir', tags: DESC,
+      detail: '[8 3 5 1 9 2] → [8 3 5] | [1 9 2]', size: 1 },
+    { g: [G([8, 3], 2, 'conv', 'n = 2'), G([5], 2, 'conv', 'n = 1'), G([1, 9], 2, 'conv', 'n = 2'), G([2], 2, 'conv', 'n = 1')],
+      phase: '▼ Descida: dividir', tags: DESC,
+      detail: '[8 3 5] → [8 3] | [5]' + SEP + '[1 9 2] → [1 9] | [2]', size: 2 },
+    { g: [G([8], 3, 'conv', 'n = 1'), G([3], 3, 'conv', 'n = 1'), G([5], 2), G([1], 3, 'conv', 'n = 1'), G([9], 3, 'conv', 'n = 1'), G([2], 2)],
+      phase: '▼ Descida: dividir', tags: DESC,
+      detail: '[8 3] → [8] | [3]' + SEP + '[1 9] → [1] | [9]', size: 3 },
+    { g: [G([8], 3, 'base', 'parar'), G([3], 3, 'base', 'parar'), G([5], 2, 'base', 'parar'), G([1], 3, 'base', 'parar'), G([9], 3, 'base', 'parar'), G([2], 2, 'base', 'parar')],
+      phase: '■ Fundo da recursão', tags: [[1, 'Pilar 1 – CASO BASE: parar']],
+      detail: '1 elemento em cada parte: já ordenado, parar', size: 3 },
+    { g: [G([3, 8], 2, 'merged', 'combinado'), G([5], 2), G([1, 9], 2, 'merged', 'combinado'), G([2], 2)],
+      phase: '▲ Subida: combinar', tags: [[2, 'Pilar 2 – Combinar']],
+      detail: '[8]+[3] → [3 8]' + SEP + '[1]+[9] → [1 9]', size: -1 },
+    { g: [G([3, 5, 8], 1, 'merged', 'combinado'), G([1, 2, 9], 1, 'merged', 'combinado')],
+      phase: '▲ Subida: combinar', tags: [[2, 'Pilar 2 – Combinar']],
+      detail: '[3 8]+[5] → [3 5 8]' + SEP + '[1 9]+[2] → [1 2 9]', size: -1 },
+    { g: [G([1, 2, 3, 5, 8, 9], 0, 'final', 'ordenado ✓')],
+      phase: '▲ Subida: combinar', tags: [[2, 'Pilar 2 – Combinar']],
+      detail: '[3 5 8]+[1 2 9] → [1 2 3 5 8 9]', size: -1 }
+  ];
+  const LAST = STEPS.length - 1;
+  const GHOSTS = [[], ['r'], ['r', 'L', 'R'], ['r', 'L', 'R', 'LL', 'RL'], ['r', 'L', 'R', 'LL', 'RL'], ['r', 'L', 'R'], ['r'], []];
+
+  const NODES = {
+    r: { v: [8, 3, 5, 1, 9, 2], l: 0 },
+    L: { v: [8, 3, 5], l: 1 }, R: { v: [1, 9, 2], l: 1 },
+    LL: { v: [8, 3], l: 2 }, LR: { v: [5], l: 2 }, RL: { v: [1, 9], l: 2 }, RR: { v: [2], l: 2 },
+    a: { v: [8], l: 3 }, b: { v: [3], l: 3 }, c: { v: [1], l: 3 }, d: { v: [9], l: 3 }
+  };
+  const EDGES = [['r', 'L'], ['r', 'R'], ['L', 'LL'], ['L', 'LR'], ['R', 'RL'], ['R', 'RR'],
+                 ['LL', 'a'], ['LL', 'b'], ['RL', 'c'], ['RL', 'd']];
+
+  /* ================= Animação (slide 4) ================= */
+  const stage = document.getElementById('stage');
+  const boxLayer = document.getElementById('boxes');
+  const frameLayer = document.getElementById('frames');
+  const svg = document.getElementById('edges');
+  const boxes = {};
+  VALUES.forEach(v => {
+    const d = document.createElement('div');
+    d.className = 'box';
+    d.textContent = v;
+    boxLayer.appendChild(d);
+    boxes[v] = d;
+  });
+
+  let geo = null;
+  function computeGeo() {
+    const W = stage.clientWidth, H = stage.clientHeight;
+    const mx = W * 0.03, half = W * 0.06;
+    const slotW = (W - 2 * mx - half) / 6;
+    const box = Math.max(40, Math.min(110, slotW * 0.62, (H - 110) / 7.2));
+    const gap = box * 0.14, pad = box * 0.16, labH = box * 0.4;
+    const rowH = (H - box - 2 * pad - labH - 24) / 3;
+    const treeH = 3 * rowH + box;
+    const top = Math.max(labH + pad + 10, (H - treeH) / 2 + labH / 2);
+    const slotX = i => mx + i * slotW + (i >= 3 ? half : 0) + slotW / 2;
+    return { W, H, box, gap, pad, labH, rowH, top, slotX,
+             y: l => top + l * rowH,
+             cx: vals => vals.reduce((s, v) => s + slotX(LEAF[v]), 0) / vals.length };
+  }
+  function applyGeo() {
+    geo = computeGeo();
+    svg.setAttribute('viewBox', `0 0 ${geo.W} ${geo.H}`);
+    VALUES.forEach(v => {
+      const b = boxes[v];
+      b.style.width = b.style.height = geo.box + 'px';
+      b.style.fontSize = (geo.box * 0.5) + 'px';
+    });
+  }
+
+  const keyOf = (l, vals) => l + ':' + vals.slice().sort((a, b) => a - b).join(',');
+
+  function renderAnim(step) {
+    const s = STEPS[step], L = geo;
+    const shown = new Set();
+    let fr = '';
+
+    // Nós "pais" já divididos: molduras esmaecidas para ligar a árvore
+    GHOSTS[step].forEach(id => {
+      const nd = NODES[id], n = nd.v.length;
+      const w = n * L.box + (n - 1) * L.gap;
+      const x0 = L.cx(nd.v) - w / 2, y = L.y(nd.l);
+      shown.add(keyOf(nd.l, nd.v));
+      fr += `<div class="frame k-ghost" style="left:${x0 - L.pad}px;top:${y - L.pad}px;` +
+            `width:${w + 2 * L.pad}px;height:${L.box + 2 * L.pad}px;font-size:${L.box * 0.42}px">` +
+            nd.v.join(' ') +
+            `<span class="lab" style="font-size:${L.labH * 0.82}px">n = ${n}</span></div>`;
+    });
+
+    s.g.forEach(gr => {
+      const n = gr.v.length;
+      const w = n * L.box + (n - 1) * L.gap;
+      const x0 = L.cx(gr.v) - w / 2, y = L.y(gr.l);
+      shown.add(keyOf(gr.l, gr.v));
+      gr.v.forEach((val, k) => {
+        const b = boxes[val];
+        b.style.transform = `translate(${x0 + k * (L.box + L.gap)}px, ${y}px)`;
+        b.className = 'box k-' + gr.k;
+      });
+      fr += `<div class="frame k-${gr.k}" style="left:${x0 - L.pad}px;top:${y - L.pad}px;` +
+            `width:${w + 2 * L.pad}px;height:${L.box + 2 * L.pad}px">` +
+            (gr.lab ? `<span class="lab" style="font-size:${L.labH * 0.82}px">${gr.lab}</span>` : '') +
+            `</div>`;
+    });
+    frameLayer.innerHTML = fr;
+
+    let e = '';
+    EDGES.forEach(([pk, ck]) => {
+      const P = NODES[pk], C = NODES[ck];
+      if (!shown.has(keyOf(P.l, P.v)) || !shown.has(keyOf(C.l, C.v))) return;
+      let cls = 'edge';
+      if (step >= 1 && step <= 3 && C.l === step) cls += ' hi3';
+      if (step >= 5 && C.l === 8 - step) cls += ' hi2';
+      const x1 = L.cx(P.v), y1 = L.y(P.l) + L.box + L.pad;
+      const x2 = L.cx(C.v), y2 = L.y(C.l) - L.pad - L.labH - 2;
+      e += `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+    });
+    svg.innerHTML = e;
+
+    document.getElementById('phase').textContent = s.phase;
+    document.getElementById('counter').textContent = `Passo ${step} / ${LAST}`;
+    document.getElementById('tags').innerHTML =
+      s.tags.map(([p, t]) => `<span class="ptag p${p}">${t}</span>`).join('');
+    document.getElementById('detail').innerHTML = s.detail;
+    document.querySelectorAll('#meter .chip').forEach((c, i) => {
+      c.classList.toggle('on', s.size >= 0 && i <= s.size);
+      c.classList.toggle('cur', s.size >= 0 && i === s.size && step > 0);
+    });
+  }
+
+  /* ================= Slide 3: código por pilar ================= */
+  function renderCode(k) {
+    document.querySelectorAll('#code .ln[data-k]').forEach(ln => {
+      const lk = +ln.dataset.k;
+      ln.classList.toggle('show', k >= lk);
+      ln.classList.toggle('on', k === lk);
+    });
+    document.querySelectorAll('#code .arg').forEach(a => {
+      a.classList.toggle('show', k >= +a.dataset.k);
+      a.classList.toggle('on', k === +a.dataset.k);
+    });
+  }
+
+  /* ================= Slide 2: cartões a entrar ================= */
+  function renderPillars(k) {
+    document.querySelectorAll('.s-pillars .card').forEach((c, i) => c.classList.toggle('hide', i > k));
+  }
+
+  /* ================= Navegação estilo PowerPoint ================= */
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const steps = slides.map(s => +s.dataset.steps);
+  const total = slides.length;
+  let cur = 0, k = 0;
+
+  function show() {
+    slides.forEach((s, i) => {
+      s.classList.toggle('active', i === cur);
+      s.classList.toggle('before', i < cur);
+    });
+    if (cur === 1) renderPillars(k);
+    if (cur === 2) renderCode(k);
+    if (cur === 3) renderAnim(k);
+    document.getElementById('progress').style.width = ((cur + 1) / total * 100) + '%';
+    document.getElementById('pageno').textContent = `${cur + 1} / ${total}`;
+    canvas.classList.toggle('on-title', cur === 0);
+  }
+  function next() {
+    if (k < steps[cur] - 1) k++;
+    else if (cur < total - 1) { cur++; k = 0; }
+    else return;
+    show();
+  }
+  function prev() {
+    if (k > 0) k--;
+    else if (cur > 0) { cur--; k = steps[cur] - 1; }
+    else return;
+    show();
+  }
+  function goTo(n) { cur = Math.max(0, Math.min(total - 1, n)); k = 0; show(); }
+
+  document.addEventListener('keydown', ev => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    switch (ev.key) {
+      case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': case 'Enter':
+        ev.preventDefault(); next(); break;
+      case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'Backspace':
+        ev.preventDefault(); prev(); break;
+      case 'Home': goTo(0); break;
+      case 'End': goTo(total - 1); k = steps[cur] - 1; show(); break;
+      case 'f': case 'F':
+        if (document.fullscreenElement) document.exitFullscreen();
+        else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+        break;
+    }
+  });
+  document.getElementById('bnext').onclick = next;
+  document.getElementById('bprev').onclick = prev;
+
+  new ResizeObserver(() => { applyGeo(); renderAnim(cur === 3 ? k : 0); }).observe(stage);
+  /* ================= Timer de 5 minutos ================= */
+  const TOTAL = 5 * 60 * 1000;
+  const tmBox = document.getElementById('timer');
+  const tmTime = document.getElementById('tmTime');
+  const tmToggle = document.getElementById('tmToggle');
+  let remaining = TOTAL, endAt = 0, tick = null;
+
+  function fmt(ms) {
+    const over = ms < 0;
+    const t = Math.ceil(Math.abs(ms) / 1000);
+    const m = String(Math.floor(t / 60)).padStart(2, '0');
+    const sec = String(t % 60).padStart(2, '0');
+    return (over ? '−' : '') + m + ':' + sec;
+  }
+  function tmRender() {
+    const ms = tick ? endAt - Date.now() : remaining;
+    tmTime.textContent = fmt(ms);
+    tmBox.classList.toggle('run', !!tick);
+    tmBox.classList.toggle('over', ms <= 0 && (tick || remaining !== TOTAL));
+    tmBox.classList.toggle('warn', ms > 0 && ms <= 60000 && (tick || remaining !== TOTAL));
+    tmToggle.textContent = tick ? 'Parar' : (remaining === TOTAL ? 'Iniciar' : 'Continuar');
+  }
+  function tmStart() {
+    if (tick) return;
+    endAt = Date.now() + remaining;
+    tick = setInterval(tmRender, 200);
+    tmRender();
+  }
+  function tmStop() {
+    if (!tick) return;
+    remaining = endAt - Date.now();
+    clearInterval(tick); tick = null;
+    tmRender();
+  }
+  function tmToggleFn() { tick ? tmStop() : tmStart(); }
+  function tmReset() { clearInterval(tick); tick = null; remaining = TOTAL; tmRender(); }
+  tmToggle.onclick = e => { tmToggleFn(); e.currentTarget.blur(); };
+  document.getElementById('tmReset').onclick = e => { tmReset(); e.currentTarget.blur(); };
+  document.addEventListener('keydown', ev => {
+    if ((ev.key === 't' || ev.key === 'T') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) tmToggleFn();
+  });
+  tmRender();
+
+  applyGeo();
+  // Pré-posicionar as caixas sem animar, depois activar as transições
+  renderAnim(0);
+  renderPillars(0);
+  renderCode(0);
+  show();
+  requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.add('ready')));
+})();
+</script>
+</body>
+</html>
